@@ -132,6 +132,7 @@ include("MeltViscosity.jl")
 include("HerschelBulkley.jl")
 include("MeltWeakening.jl")
 include("Suspension.jl")
+include("RateStateFriction.jl")
 
 # Linear viscous rheology ------------------------------------------------
 """

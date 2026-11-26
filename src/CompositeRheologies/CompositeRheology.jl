@@ -150,9 +150,12 @@ compute_εvol(v::CompositeRheology, p, args; tol = 1.0e-6, verbose = false) = nr
 compute_εvol(v::CompositeRheology, p::Quantity, args; tol = 1.0e-6, verbose = false) = nreduce(vi -> first(compute_εvol(vi, p, args)), v.elements)
 
 # COMPUTE DEVIATORIC STRESS AND PRESSURE
-function compute_τII(v::CompositeRheology{T, N, 0}, εII, args; tol = 1.0e-6, verbose = false) where {T, N}
+function compute_τII(
+        v::CompositeRheology{T, N, 0}, εII, args;
+        tol = 1.0e-6, verbose = false, τ_initial = nothing,
+    ) where {T, N}
     # A composite rheology case with no parallel element; iterations for τII
-    τII = local_iterations_εII(v, εII, args; tol = tol, verbose = verbose)
+    τII = local_iterations_εII(v, εII, args; tol = tol, verbose = verbose, τ_initial = τ_initial)
     return τII
 end
 

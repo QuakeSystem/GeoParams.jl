@@ -14,8 +14,13 @@ function local_iterations_εII(
         },         # no volumetric plasticity
         εII::_T,
         args;
-        tol = 1.0e-6, verbose = false, max_iter = 1000
+        tol = 1.0e-6, verbose = false, max_iter = 1000, τ_initial = nothing,
     ) where {N, T, _T, is_parallel, is_plastic, Nvol, is_vol}
+
+    # The asinh / sinh law overflows an undamped Newton step. Line search, then bisection.
+    if has_rate_state_friction(v)
+        return solve_series_τII(v, εII, args; tol = tol, verbose = verbose, max_iter = max_iter, τ_initial = τ_initial)
+    end
 
     # Initial guess
     τII = compute_τII_harmonic(v, εII, args)
@@ -321,6 +326,10 @@ This performs nonlinear Newton iterations for `τII` with given `εII_total` for
         τ_initial = nothing, ε_init = nothing
     ) where {T, N, Npar, is_par, _T, is_plastic, Nvol, is_vol}
 
+    if has_rate_state_friction(c)
+        error("RateStateFriction is a series element. Put it directly in the CompositeRheology, not inside Parallel.")
+    end
+
     # Compute residual
     n = Npar + 1              # total size of unknowns
     x = zero(εII_total)
@@ -401,6 +410,10 @@ This performs nonlinear Newton iterations for `τII` with given `εII_total` for
         ε_init = nothing,
         max_iter = 1000
     ) where {T, N, Npar, is_par, _T, Nplast, is_plastic, Nvol, is_vol}
+
+    if has_rate_state_friction(c)
+        error("RateStateFriction is a series element and is not combined with plasticity in this solver.")
+    end
 
     # Compute residual
     n = 1 + Nplast + Npar              # total size of unknowns

@@ -8,6 +8,15 @@
 Compute effective viscosity given a 2nd invariant of the deviatoric strain rate tensor, extra parameters are passed as a named tuple, e.g., (;T=T)
 """
 @inline compute_viscosity_εII(v::AbstractConstitutiveLaw, εII, args) = compute_τII(v, εII, args) / (2 * εII)
+@inline function compute_viscosity_εII(v::RateStateFriction, εII, args)
+    ε = abs(float(εII))
+    if !(ε > 0) || !isfinite(ε)
+        return typeof(ε)(Inf)
+    end
+    τ = compute_τII(v, ε, args)
+    η = float(τ) / (2 * ε)
+    return isfinite(η) && η > 0 ? η : typeof(η)(Inf)
+end
 @inline compute_viscosity_εII(v::LinearViscous, εII, args) = convert_precision(precision_of(merge((; εII), args)), v.η.val)
 @inline compute_viscosity_εII(v::ConstantElasticity, εII, args) = _elastic_viscosity(v, args.dt)
 @inline compute_viscosity_εII(v::HerschelBulkley, εII, args) = compute_hb_viscosity_εII(v, εII; args...)
@@ -82,9 +91,12 @@ end
         η = zero(T)
         Base.@nexprs $N i -> (
             v_i = v[i];
-            !isplastic(v_i) && !iselastic(v_i) && (η += inv(fn(v_i, II, args)))
+            # Rate-and-state is not a dashpot at the total strain rate. The series
+            # solve writes the equivalent creep viscosity itself.
+            !isplastic(v_i) && !iselastic(v_i) && !has_rate_state_friction(v_i) &&
+                (η += inv(fn(v_i, II, args)))
         )
-        return inv(η)
+        return η > 0 ? inv(η) : typeof(η)(Inf)
     end
 end
 
